@@ -85,3 +85,15 @@ Link a 2–3 minute recording of a cold-start push open here: `SCREEN_RECORDING_
 ## Debug APK
 
 See [`apk/`](apk/) for a packaged debug build after `./gradlew :app:assembleFakeDebug`.
+
+## Demo 
+
+Notification: 
+
+https://github.com/user-attachments/assets/a69ae26b-3a7d-4b65-b28e-1fa0b8c527d7
+
+Full app: https://drive.google.com/file/d/1lSL_lJHK2oPRJG-MxohLh6gqEBIVzsNq/view?usp=sharing
+
+
+
+
