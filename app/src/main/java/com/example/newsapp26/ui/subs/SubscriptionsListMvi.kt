@@ -1,5 +1,6 @@
 package com.example.newsapp26.ui.subs
 
+import android.util.Log
 import androidx.lifecycle.viewModelScope
 import com.example.newsapp26.data.repo.SubscriptionRepository
 import com.example.newsapp26.domain.model.NewsSubscription
@@ -56,6 +57,7 @@ class SubscriptionsListViewModel @Inject constructor(
     private val deletedCache = mutableMapOf<String, NewsSubscription>()
 
     init {
+        Log.d(TAG, "SubscriptionsListViewModel init → Load")
         FirebaseCrashlytics.getInstance().setCustomKey("screen", "subscriptions_list")
         onEvent(SubscriptionsListEvent.Load)
     }
@@ -76,11 +78,18 @@ class SubscriptionsListViewModel @Inject constructor(
 
     private fun load() {
         viewModelScope.launch {
+            Log.d(TAG, "list Load start (current items=${currentState.items.size})")
             reduce { copy(isLoading = true, error = null) }
             try {
                 val page = repository.list()
+                Log.d(
+                    TAG,
+                    "list Load success count=${page.count} items=${page.items.size} " +
+                        "names=${page.items.map { it.name }}",
+                )
                 reduce { copy(items = page.items, isLoading = false, error = null) }
             } catch (e: Exception) {
+                Log.e(TAG, "list Load failed: ${e.message}", e)
                 FirebaseCrashlytics.getInstance().recordException(e)
                 reduce { copy(isLoading = false, error = e.message ?: "Failed to load subscriptions") }
             }
@@ -175,5 +184,9 @@ class SubscriptionsListViewModel @Inject constructor(
                 sendEffect(SubscriptionsListEffect.ShowSnackbar("Undo failed"))
             }
         }
+    }
+
+    private companion object {
+        const val TAG = "DebugAlerts"
     }
 }

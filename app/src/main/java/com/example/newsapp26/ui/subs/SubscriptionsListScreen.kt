@@ -1,5 +1,6 @@
 package com.example.newsapp26.ui.subs
 
+import android.util.Log
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -39,6 +40,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.newsapp26.domain.CadenceRules
 import com.example.newsapp26.domain.model.NewsSubscription
@@ -57,6 +60,20 @@ fun SubscriptionsListScreen(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
+
+    // Reload when returning from create/edit (ViewModel may be retained via launchSingleTop).
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+        Log.d("DebugAlerts", "List ON_RESUME → Load")
+        viewModel.onEvent(SubscriptionsListEvent.Load)
+    }
+
+    LaunchedEffect(state.items.size, state.isLoading) {
+        Log.d(
+            "DebugAlerts",
+            "List UI compose items=${state.items.size} loading=${state.isLoading} " +
+                "names=${state.items.map { it.name }}",
+        )
+    }
 
     LaunchedEffect(Unit) {
         viewModel.effects.collect { effect ->

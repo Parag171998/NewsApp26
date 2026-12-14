@@ -1,5 +1,6 @@
 package com.example.newsapp26.ui.subs
 
+import android.util.Log
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
 import com.example.newsapp26.data.repo.NewsRepository
@@ -169,11 +170,18 @@ class SubscriptionEditorViewModel @Inject constructor(
 
     private fun save() {
         val state = currentState
+        Log.d(
+            TAG,
+            "Save tapped isEdit=${state.isEdit} name='${state.name}' " +
+                "categories=${state.selectedCategories} cadence=${state.cadence.apiValue}",
+        )
         if (state.name.isBlank()) {
+            Log.w(TAG, "Save blocked: Name is required")
             sendEffect(SubscriptionEditorEffect.ShowMessage("Name is required"))
             return
         }
         if (state.selectedCategories.isEmpty()) {
+            Log.w(TAG, "Save blocked: Select at least one category")
             sendEffect(SubscriptionEditorEffect.ShowMessage("Select at least one category"))
             return
         }
@@ -186,6 +194,7 @@ class SubscriptionEditorViewModel @Inject constructor(
                 state.cadenceMonth,
             )
         ) {
+            Log.w(TAG, "Save blocked: Cadence fields are incomplete cadence=${state.cadence.apiValue}")
             sendEffect(SubscriptionEditorEffect.ShowMessage("Cadence fields are incomplete"))
             return
         }
@@ -194,9 +203,12 @@ class SubscriptionEditorViewModel @Inject constructor(
             try {
                 if (state.isEdit && state.subscriptionId != null) {
                     val patch = buildPatch(state)
+                    Log.d(TAG, "PATCH subscription id=${state.subscriptionId}")
                     subscriptionRepository.patch(state.subscriptionId, patch)
+                    Log.d(TAG, "PATCH success id=${state.subscriptionId}")
                 } else {
-                    subscriptionRepository.create(
+                    Log.d(TAG, "POST create subscription name='${state.name.trim()}'")
+                    val created = subscriptionRepository.create(
                         CreateSubscriptionRequest(
                             name = state.name.trim(),
                             categories = state.selectedCategories.toList(),
@@ -213,10 +225,13 @@ class SubscriptionEditorViewModel @Inject constructor(
                             timezone = state.timezone,
                         ),
                     )
+                    Log.d(TAG, "POST create success id=${created.id} name='${created.name}'")
                 }
                 reduce { copy(isSaving = false) }
+                Log.d(TAG, "Sending Saved effect (navigate back)")
                 sendEffect(SubscriptionEditorEffect.Saved)
             } catch (e: Exception) {
+                Log.e(TAG, "Save failed: ${e.message}", e)
                 FirebaseCrashlytics.getInstance().recordException(e)
                 reduce { copy(isSaving = false) }
                 sendEffect(SubscriptionEditorEffect.ShowMessage(e.message ?: "Save failed"))
@@ -280,6 +295,8 @@ class SubscriptionEditorViewModel @Inject constructor(
     }
 
     companion object {
+        private const val TAG = "DebugAlerts"
+
         private fun initialStateFrom(handle: SavedStateHandle): SubscriptionEditorUiState {
             val id = handle.get<String>("subscriptionId")
             return SubscriptionEditorUiState(

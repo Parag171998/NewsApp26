@@ -1,5 +1,6 @@
 package com.example.newsapp26.ui.subs
 
+import android.util.Log
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -58,8 +59,14 @@ fun SubscriptionEditorScreen(
     LaunchedEffect(Unit) {
         viewModel.effects.collect { effect ->
             when (effect) {
-                SubscriptionEditorEffect.Saved -> onSaved()
-                is SubscriptionEditorEffect.ShowMessage -> snackbarHostState.showSnackbar(effect.message)
+                SubscriptionEditorEffect.Saved -> {
+                    Log.d("DebugAlerts", "UI effect Saved → calling onSaved()")
+                    onSaved()
+                }
+                is SubscriptionEditorEffect.ShowMessage -> {
+                    Log.d("DebugAlerts", "UI effect ShowMessage: ${effect.message}")
+                    snackbarHostState.showSnackbar(effect.message)
+                }
             }
         }
     }

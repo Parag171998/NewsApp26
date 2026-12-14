@@ -1,6 +1,7 @@
 package com.example.newsapp26.ui.nav
 
 import android.net.Uri
+import android.util.Log
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.BugReport
@@ -166,6 +167,7 @@ fun AppNav(
                 SubscriptionEditorScreen(
                     onBack = { navController.popBackStack() },
                     onSaved = {
+                        Log.d("DebugAlerts", "onSaved → popBackStack + navigate subscriptions (launchSingleTop)")
                         navController.popBackStack()
                         navController.navigate(Routes.SUBSCRIPTIONS) {
                             launchSingleTop = true

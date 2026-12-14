@@ -1,5 +1,6 @@
 package com.example.newsapp26.data.fake
 
+import android.util.Log
 import com.example.newsapp26.domain.model.Cadence
 import com.example.newsapp26.domain.model.CreateSubscriptionRequest
 import com.example.newsapp26.domain.model.FilterOption
@@ -117,6 +118,11 @@ class FakeStore @Inject constructor() {
         val all = subscriptions.values
             .filter { it.id !in deletedIds }
             .sortedByDescending { Instant.parse(it.createdAt) }
+        Log.d(
+            TAG,
+            "FakeStore.listSubscriptions total=${all.size} " +
+                "names=${all.map { it.name }} limit=$limit offset=$offset",
+        )
         return pageOf(all.drop(offset).take(limit), all.size, limit, offset)
     }
 
@@ -150,6 +156,11 @@ class FakeStore @Inject constructor() {
             updatedAt = now.toString(),
         )
         subscriptions[sub.id] = sub
+        Log.d(
+            TAG,
+            "FakeStore.createSubscription id=${sub.id} name='${sub.name}' " +
+                "categories=${sub.categories} storeSize=${subscriptions.size}",
+        )
         return sub
     }
 
@@ -363,5 +374,9 @@ class FakeStore @Inject constructor() {
         val h = parts.getOrNull(0)?.toIntOrNull() ?: 9
         val m = parts.getOrNull(1)?.toIntOrNull() ?: 0
         return h.coerceIn(0, 23) to m.coerceIn(0, 59)
+    }
+
+    private companion object {
+        const val TAG = "DebugAlerts"
     }
 }
