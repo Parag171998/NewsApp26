@@ -1,5 +1,11 @@
 # Decisions
 
+## Contract-first: fake BE at HTTP level
+
+There is no live backend. The app talks only to the shapes in `news-api.md` through Retrofit. The fake backend is an OkHttp interceptor that returns real HTTP responses, so serialization, auth headers, error handling, and retry all exercise the production networking stack.
+
+Switching to a real backend is the `real` product flavor + `API_BASE_URL` — not a rewrite of UI or repositories. What still needs a real plug-in later is the token source (`TokenProvider`); screens and API clients stay the same. Gaps in the API doc are recorded in `API_NOTES.md` so we do not invent a private protocol.
+
 ## Architecture: single-module UI / domain / data
 
 Considered multi-module. Chose one `:app` module with clear packages (`ui`, `domain`, `data`, `fake`, `di`, `push`) for depth over breadth on a three-day timeline.
@@ -14,15 +20,13 @@ Standard Android choice; pairs cleanly with `@HiltViewModel` and Navigation Comp
 
 ## Networking: Retrofit + OkHttp + Kotlin Serialization
 
-Matches a real backend switch. Fake backend is an OkHttp interceptor so serialization, auth headers, and `Authenticator` all run for real.
+Chosen so the same clients work against fake and real. Fake is registered as an **application** interceptor (`addInterceptor`) and short-circuits without a network call. Enabled only when `BuildConfig.USE_FAKE_BACKEND` is true (`fake` flavor). Avoided MockWebServer so we do not bind a localhost port.
 
-## Fake backend: interceptor (not MockWebServer)
+## Auth: TokenProvider + 401 retry in AuthInterceptor
 
-Avoids binding a localhost port and works the same in instrumented and unit-adjacent flows. Enabled only when `BuildConfig.USE_FAKE_BACKEND` is true (`fake` flavor).
+No login UI. `TokenProvider` issues short-lived tokens (~3 min), refresh sleeps ~1s, and concurrent refreshers share one mutex (single-flight).
 
-## Auth: TokenProvider + OkHttp Authenticator
-
-No login UI. Tokens expire (~3 minutes); refresh sleeps ~1 second and is mutex-single-flight. Concurrent 401s share one refresh. Debug can force expiry / 401.
+Because the fake short-circuits as an application interceptor, OkHttp’s `Authenticator` never sees those 401s. Refresh + one retry therefore run inside `AuthInterceptor` when `chain.proceed()` returns 401. A `TokenAuthenticator` remains wired for a real network path; the fake path does not rely on it.
 
 ## Paging: manual offset
 
@@ -40,9 +44,9 @@ API soft-delete has no undelete. Undo recreates the subscription from the cached
 
 Editor fields are mirrored into `SavedStateHandle` so rotation and process death keep draft input.
 
-## Firebase stub JSON
+## Firebase
 
-Committed stub so `./gradlew assembleDebug` works before a real project is wired. Reviewers replace the file and grant Editor access.
+`google-services.json` is wired for this project so FCM and Crashlytics work. Reviewers get Editor access as required by the brief.
 
 ## AGP / Gradle
 

@@ -25,7 +25,7 @@ Android client for a cyber-threat news feed and scheduled **news subscriptions**
 ./gradlew :app:assembleFakeRelease
 ```
 
-Changing flavor / `API_BASE_URL` is a configuration change only; app code stays the same.
+Changing flavor / `API_BASE_URL` is a configuration change only; UI and repository code stay the same. For a real backend you would also plug a real token source into `TokenProvider` (no login UI in this assessment).
 
 ## Firebase
 
